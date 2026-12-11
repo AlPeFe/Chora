@@ -1,3 +1,9 @@
+> **Fork con control remoto LAN.** Este fork añade un servidor WebSocket (:30001),
+> descubrimiento mDNS/UDP y emparejamiento por PIN para manejar la reproducción desde
+> el PC. Detalles en [README-FORK.md](README-FORK.md) · protocolo en
+> [PROTOCOL.md](PROTOCOL.md) · mando de PC: [AlPeFe/chora-remote](https://github.com/AlPeFe/chora-remote).
+> APK firmado en [Releases](https://github.com/AlPeFe/Chora/releases).
+
 ![Logo](https://github.com/CraftWorksMC/Chora/blob/master/Github/Images/ChoraBannerTransparent.png?raw=true)
 
 A simple and light-weight app that streams music from a Subsonic or Navidrome server, or from the phone's storage.
