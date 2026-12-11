@@ -20,10 +20,13 @@ pasivo y aislado: si no hay PC, no hay red o el servidor no arranca, la música 
 ```
 
 <p align="left">
-  <img src="https://github.com/CraftWorksMC/Chora/blob/master/Github/Images/Now-Playing-Screen.png?raw=true" width=180>
-  <img src="https://github.com/CraftWorksMC/Chora/blob/master/Github/Images/HomeScreen.png?raw=true" width=180>
-  <img src="https://github.com/CraftWorksMC/Chora/blob/master/Github/Images/PlaylistScreen.png?raw=true" width=180>
+  <img src="docs/icon.png" alt="kiku" width="140">
+  <img src="docs/mando.png" alt="mando de PC" width="420">
 </p>
+
+> El icono de la app es el nuevo (ámbar `#f4d35e`, onda de un solo trazo).
+> La captura de la derecha es el mando de PC controlando el móvil.
+
 
 ---
 
