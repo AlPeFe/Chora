@@ -88,3 +88,22 @@ de reproducción está vivo. Si no la ves, concede notificaciones a la app.
 
 Compilado y firmado en local (2026-12-11). Flujo de emparejamiento probado contra el
 simulador del repo del mando; **pendiente de probar en el dispositivo real**.
+
+### Probado en dispositivo (Xiaomi Mi Note 10 Lite · Android 12 / MIUI 13)
+
+- Instalación como app independiente `me.alpefe.chora` ✔
+- Servidor escuchando en `:30001` ✔
+- mDNS registrado como `Chora Mi Note 10 Lite` ✔
+- Emparejamiento con el PIN real leído de la notificación ✔
+- Reconexión automática con el token guardado tras reiniciar la app, sin PIN ✔
+- `play` / `pause` / `next` / `prev` / `seek` aceptados sin excepciones ✔
+- La app sigue viva al desconectar el PC, sin errores en logcat ✔
+
+Bugs encontrados y corregidos en la prueba real (1.31.4):
+
+1. `Player is accessed on the wrong thread` en `state` → todo acceso al `Player` va al hilo principal.
+2. NSD `Invalid port number` → el puerto se guarda en una propiedad propia, no se lee del socket heredado.
+3. `Address already in use` al reiniciar → `setReuseAddr(true)` (SO_REUSEADDR) antes de `start()`.
+
+Pendiente de probar con contenido real: cambiar de pista requiere una biblioteca
+configurada (Navidrome o local) en la app.

@@ -60,7 +60,7 @@ class RemoteControlServer(
     var onPinAvailable: ((String) -> Unit)? = null
 
     private val main = Handler(Looper.getMainLooper())
-    private val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val authorized: MutableSet<WebSocket> =
         Collections.newSetFromMap(ConcurrentHashMap<WebSocket, Boolean>())
 
@@ -69,6 +69,7 @@ class RemoteControlServer(
     private var udpSocket: DatagramSocket? = null
 
     private val deviceName: String = "Chora " + (Build.MODEL ?: "DAP")
+    private val listenPort: Int = port
 
     private val playerListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = safeBroadcast()
@@ -76,6 +77,8 @@ class RemoteControlServer(
     }
 
     init {
+        // Sin esto, reiniciar la app deja el puerto en TIME_WAIT y el bind falla.
+        setReuseAddr(true)
         player.addListener(playerListener)
     }
 
@@ -230,7 +233,9 @@ class RemoteControlServer(
                 }
                 conn.send(notification(JSONObject().put("playlists", arr)))
             }
-            "state" -> conn.send(notification(JSONObject().put("currentTrack", trackJson())))
+            "state" -> onMain {
+                conn.send(notification(JSONObject().put("currentTrack", trackJson())))
+            }
             else -> conn.send(err("comando no soportado: $name"))
         }
     }
@@ -263,12 +268,14 @@ class RemoteControlServer(
             .put("items", player.mediaItemCount)
     }
 
-    /** Nunca deja escapar una excepción hacia el hilo de ExoPlayer: eso pararía la música. */
+    /** Encola en el hilo principal y nunca deja escapar la excepción. */
     private fun safeBroadcast() {
-        try {
-            broadcastTrack()
-        } catch (e: Exception) {
-            Log.w("RemoteControl", "no se pudo notificar el estado", e)
+        main.post {
+            try {
+                broadcastTrack()
+            } catch (e: Exception) {
+                Log.w("RemoteControl", "no se pudo notificar el estado", e)
+            }
         }
     }
 
@@ -297,7 +304,7 @@ class RemoteControlServer(
             val info = NsdServiceInfo().apply {
                 serviceName = deviceName
                 serviceType = SERVICE_TYPE
-                setPort(port)
+                setPort(listenPort)
             }
             val listener = object : NsdManager.RegistrationListener {
                 override fun onServiceRegistered(i: NsdServiceInfo) {
