@@ -72,7 +72,7 @@ class RemoteControlServer(
     private var registration: NsdManager.RegistrationListener? = null
     private var udpSocket: DatagramSocket? = null
 
-    private val deviceName: String = "Chora " + (Build.MODEL ?: "DAP")
+    private val deviceName: String = "kiku " + (Build.MODEL ?: "DAP")
     private val listenPort: Int = port
 
     private val playerListener = object : Player.Listener {
@@ -388,20 +388,26 @@ class RemoteControlServer(
     // ---------- descubrimiento ----------
 
     private fun registerNsd() {
+        registerOne(SERVICE_TYPE)
+        // compatibilidad con clientes de la version anterior
+        registerOne(LEGACY_SERVICE_TYPE)
+    }
+
+    private fun registerOne(type: String) {
         try {
             val manager = context.getSystemService(Context.NSD_SERVICE) as NsdManager
             val info = NsdServiceInfo().apply {
                 serviceName = deviceName
-                serviceType = SERVICE_TYPE
+                serviceType = type
                 setPort(listenPort)
             }
             val listener = object : NsdManager.RegistrationListener {
                 override fun onServiceRegistered(i: NsdServiceInfo) {
-                    Log.i("RemoteControl", "NSD registrado: ${i.serviceName}")
+                    Log.i("RemoteControl", "NSD registrado: ${i.serviceName} (${i.serviceType})")
                 }
 
                 override fun onRegistrationFailed(i: NsdServiceInfo, err: Int) {
-                    Log.w("RemoteControl", "NSD falló: $err")
+                    Log.w("RemoteControl", "NSD falló para $type: $err")
                 }
 
                 override fun onServiceUnregistered(i: NsdServiceInfo) {}
@@ -429,7 +435,7 @@ class RemoteControlServer(
                     val packet = DatagramPacket(buffer, buffer.size)
                     socket.receive(packet)
                     val text = String(packet.data, 0, packet.length).trim()
-                    if (text.startsWith(MAGIC)) {
+                    if (text.startsWith(MAGIC) || text.startsWith(LEGACY_MAGIC)) {
                         val reply = JSONObject()
                             .put("ip", localIp())
                             .put("port", port)
@@ -479,7 +485,9 @@ class RemoteControlServer(
     companion object {
         const val PORT = 30001
         const val DISCOVERY_PORT = 30002
-        const val SERVICE_TYPE = "_chora-remote._tcp"
-        const val MAGIC = "CHORA_REMOTE_DISCOVER"
+        const val SERVICE_TYPE = "_kiku._tcp"
+        const val LEGACY_SERVICE_TYPE = "_chora-remote._tcp"
+        const val MAGIC = "KIKU_DISCOVER"
+        const val LEGACY_MAGIC = "CHORA_REMOTE_DISCOVER"
     }
 }

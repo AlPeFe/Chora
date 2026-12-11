@@ -23,12 +23,12 @@ android {
     }
 
     defaultConfig {
-        applicationId = "me.alpefe.chora"
+        applicationId = "me.alpefe.kiku"
         minSdk = 24
         targetSdk = 37
         compileSdkMinor = 2
-        versionCode = 320
-        versionName = "1.31.10"
+        versionCode = 321
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

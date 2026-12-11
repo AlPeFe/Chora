@@ -23,7 +23,7 @@ object RemoteNotification {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL,
-                "Control remoto",
+                "kiku · control remoto",
                 NotificationManager.IMPORTANCE_LOW
             ).apply { description = "PIN para emparejar el PC con Chora" }
             manager.createNotificationChannel(channel)
@@ -42,8 +42,8 @@ object RemoteNotification {
 
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("Control remoto · PIN $pin")
-            .setContentText("Escríbelo en el PC para emparejar · $subtitle")
+            .setContentTitle("kiku · PIN $pin")
+            .setContentText("Escríbelo en el mando para emparejar · $subtitle")
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
