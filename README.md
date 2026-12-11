@@ -1,20 +1,20 @@
-# Chora Remote (Android)
+# kiku
 
 ![licencia](https://img.shields.io/badge/licencia-Apache--2.0-blue)
 ![android](https://img.shields.io/badge/android-8.0%2B-3ddc84)
 ![version](https://img.shields.io/badge/version-2.0.1-2ea043)
 
-Fork de **[Chora](https://github.com/CraftWorksMC/Chora)** que añade **control remoto por
-LAN**: la app se anuncia en la red y acepta comandos de un mando de escritorio tras un
-emparejamiento con PIN.
+Reproductor Android de música autoalojada (Subsonic / Navidrome / OpenSubsonic) con
+**control remoto por LAN**: la app se anuncia en la red y acepta comandos de un mando de
+escritorio tras un emparejamiento con PIN.
 
 La app sigue siendo un reproductor completo por sí sola. El control remoto es opcional,
 pasivo y aislado: si no hay PC, no hay red o el servidor no arranca, la música suena igual.
 
 ```
 ┌────────────────┐   WS :30001 (token)   ┌─────────────────┐
-│  mando de PC   │ ────────────────────> │  Chora (esta)   │
-│  chora-remote  │ <──── notificaciones  │  Media3 + FGS   │
+│  mando de PC   │ ────────────────────> │  kiku (esta)    │
+│  kiku-remote   │ <──── notificaciones  │  Media3 + FGS   │
 └────────────────┘                       └─────────────────┘
         └── descubre por mDNS / UDP / escaneo
 ```
@@ -35,12 +35,12 @@ pasivo y aislado: si no hay PC, no hay red o el servidor no arranca, la música 
 | Añadido | Detalle |
 |---|---|
 | **Servidor de control** | WebSocket en `:30001`, autenticado por token |
-| **Descubrimiento** | mDNS `_chora-remote._tcp` + broadcast UDP `:30002` |
+| **Descubrimiento** | mDNS `_kiku._tcp` (y `_chora-remote._tcp` por compatibilidad) + UDP `:30002` |
 | **Emparejamiento** | PIN de 6 dígitos → token permanente (la app guarda solo su SHA-256) |
 | **Desvinculación** | acción "Desvincular PCs" en la notificación de control remoto |
-| **Identidad propia** | `applicationId` = `me.alpefe.chora`, instalable junto a la app oficial |
+| **Identidad propia** | `applicationId` = `me.alpefe.kiku`, instalable junto a la app original |
 
-Todo lo demás es Chora upstream: Subsonic/Navidrome/OpenSubsonic, playlists, Android Auto
+El motor de reproducción es el del proyecto original: Subsonic/Navidrome/OpenSubsonic, playlists, Android Auto
 y TV, letras sincronizadas, descargas, radio, transcoding.
 
 ---
@@ -50,11 +50,11 @@ y TV, letras sincronizadas, descargas, radio, transcoding.
 Descarga el APK del [último release](../../releases/latest) e instálalo (sideload).
 
 ```bash
-adb install -r Chora-Remote-1.31.10.apk
+adb install -r kiku-2.0.1.apk
 ```
 
 - Requiere **Android 8.0+**.
-- Es una **app independiente**: no actualiza la Chora de Play Store/F-Droid; conviven.
+- Es una **app independiente**: no actualiza la app original de Play Store/F-Droid; conviven.
 - Firmada con clave propia (`CN=Alex, O=AlPeFe`), así que las actualizaciones se instalan
   encima sin desinstalar.
 
@@ -64,12 +64,12 @@ adb install -r Chora-Remote-1.31.10.apk
 
 ### Como reproductor
 
-Igual que Chora: añade un servidor (Navidrome, Subsonic) o usa la biblioteca local.
+Igual que el reproductor original: añade un servidor (Navidrome, Subsonic) o usa la biblioteca local.
 
 ### Como receptor del mando
 
 1. Abre la app y pon algo a sonar (el servicio es donde vive el servidor de control).
-2. En el PC, arranca [chora-remote](https://github.com/AlPeFe/chora-remote) y pulsa
+2. En el PC, arranca [kiku-remote](https://github.com/AlPeFe/kiku-remote) y pulsa
    *Buscar dispositivo*.
 3. En el móvil aparece una notificación: **"Control remoto · PIN 123456"**.
 4. Escribe ese PIN en el PC. Una sola vez.
@@ -127,7 +127,7 @@ Contrato completo en [PROTOCOL.md](PROTOCOL.md). Resumen:
 {"type":"command","token":"<64 hex>","data":"{\"command\":\"next\",\"data\":\"\"}"}
 
 // app → PC
-{"type":"hello","data":"{\"name\":\"Chora M21\",\"pairing\":true}"}
+{"type":"hello","data":"{\"name\":\"kiku M21\",\"pairing\":true}"}
 {"type":"notification","data":"{\"currentTrack\":{...}}"}
 ```
 
@@ -151,7 +151,7 @@ export ANDROID_HOME=~/Android/Sdk
 Firma: se lee de `keystore.properties` en la raíz (no versionado):
 
 ```properties
-storeFile=/ruta/a/chora-release.jks
+storeFile=/ruta/a/kiku-release.jks
 storePassword=…
 keyAlias=alpefe
 keyPassword=…
@@ -178,7 +178,7 @@ Sin ese fichero, el release no se firma. Para desarrollo: `./gradlew :app:assemb
 
 | Síntoma | Causa | Solución |
 |---|---|---|
-| No aparece la notificación con el PIN | `POST_NOTIFICATIONS` denegado | Ajustes → Apps → Chora Remote → Notificaciones |
+| No aparece la notificación con el PIN | `POST_NOTIFICATIONS` denegado | Ajustes → Apps → kiku → Notificaciones |
 | "PIN incorrecto" con el PIN en pantalla | versión anterior a 1.31.10 (caducaba sin refrescarse) | actualiza el APK |
 | El mando no conecta | el servicio no está arrancado | pon algo a sonar en la app |
 | `Address already in use` en logcat | reinicio rápido del servicio | corregido con `SO_REUSEADDR` (≥1.31.4) |
@@ -199,14 +199,15 @@ Probado en dispositivo real (Xiaomi Mi Note 10 Lite, Android 12 / MIUI 13):
 - app viva con el PC desconectado ✔
 
 Pendiente: **FiiO M21** (Android 13) y playlists reales con Navidrome — la biblioteca local
-de Chora no implementa playlists (`getPlaylistList` es un TODO de upstream).
+del proyecto base no implementa playlists (`getPlaylistList` es un TODO de upstream).
 
 ---
 
 ## Licencia y créditos
 
-Apache-2.0, heredada de [CraftWorksMC/Chora](https://github.com/CraftWorksMC/Chora).
+Apache-2.0, heredada de [CraftWorksMC/Chora](https://github.com/CraftWorksMC/Chora) — el
+reproductor en el que se basa este proyecto.
 El fork y las modificaciones viven en la rama `remote-control`. El mando de PC es
-[AlPeFe/chora-remote](https://github.com/AlPeFe/chora-remote) (MIT).
+[AlPeFe/kiku-remote](https://github.com/AlPeFe/kiku-remote) (MIT).
 
 > Iconos de [Remix Icon](https://remixicon.com/) y [Google Icons](https://fonts.google.com/icons).
