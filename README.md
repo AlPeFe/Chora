@@ -2,7 +2,7 @@
 
 ![licencia](https://img.shields.io/badge/licencia-Apache--2.0-blue)
 ![android](https://img.shields.io/badge/android-8.0%2B-3ddc84)
-![version](https://img.shields.io/badge/version-1.31.10-2ea043)
+![version](https://img.shields.io/badge/version-2.0.1-2ea043)
 
 Fork de **[Chora](https://github.com/CraftWorksMC/Chora)** que añade **control remoto por
 LAN**: la app se anuncia en la red y acepta comandos de un mando de escritorio tras un
