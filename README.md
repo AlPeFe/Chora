@@ -35,7 +35,7 @@ pasivo y aislado: si no hay PC, no hay red o el servidor no arranca, la música 
 | Añadido | Detalle |
 |---|---|
 | **Servidor de control** | WebSocket en `:30001`, autenticado por token |
-| **Descubrimiento** | mDNS `_kiku._tcp` (y `_chora-remote._tcp` por compatibilidad) + UDP `:30002` |
+| **Descubrimiento** | mDNS `_kiku._tcp` (más el tipo antiguo, por compatibilidad) + UDP `:30002` |
 | **Emparejamiento** | PIN de 6 dígitos → token permanente (la app guarda solo su SHA-256) |
 | **Desvinculación** | acción "Desvincular PCs" en la notificación de control remoto |
 | **Identidad propia** | `applicationId` = `me.alpefe.kiku`, instalable junto a la app original |
@@ -203,11 +203,11 @@ del proyecto base no implementa playlists (`getPlaylistList` es un TODO de upstr
 
 ---
 
-## Licencia y créditos
+## Licencia
 
-Apache-2.0, heredada de [CraftWorksMC/Chora](https://github.com/CraftWorksMC/Chora) — el
-reproductor en el que se basa este proyecto.
-El fork y las modificaciones viven en la rama `remote-control`. El mando de PC es
+Apache-2.0. La atribución del proyecto original está en [LICENSE](LICENSE) y
+[NOTICE](NOTICE).
+Las modificaciones viven en la rama `remote-control`. El mando de PC es
 [AlPeFe/kiku-remote](https://github.com/AlPeFe/kiku-remote) (MIT).
 
 > Iconos de [Remix Icon](https://remixicon.com/) y [Google Icons](https://fonts.google.com/icons).

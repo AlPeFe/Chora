@@ -1,0 +1,9 @@
+kiku
+
+Este producto incluye software derivado de Chora
+(https://github.com/CraftWorksMC/Chora), publicado bajo licencia Apache-2.0,
+Copyright (c) CraftWorksMC y colaboradores.
+
+Los cambios respecto al proyecto original (servidor de control por LAN,
+emparejamiento por PIN, branding) están documentados en el historial de git
+a partir de la rama `remote-control`.
