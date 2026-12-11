@@ -71,8 +71,8 @@ class RemoteControlServer(
     private val deviceName: String = "Chora " + (Build.MODEL ?: "DAP")
 
     private val playerListener = object : Player.Listener {
-        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = broadcastTrack()
-        override fun onIsPlayingChanged(isPlaying: Boolean) = broadcastTrack()
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = safeBroadcast()
+        override fun onIsPlayingChanged(isPlaying: Boolean) = safeBroadcast()
     }
 
     init {
@@ -263,6 +263,15 @@ class RemoteControlServer(
             .put("items", player.mediaItemCount)
     }
 
+    /** Nunca deja escapar una excepción hacia el hilo de ExoPlayer: eso pararía la música. */
+    private fun safeBroadcast() {
+        try {
+            broadcastTrack()
+        } catch (e: Exception) {
+            Log.w("RemoteControl", "no se pudo notificar el estado", e)
+        }
+    }
+
     private fun broadcastTrack() {
         val payload = notification(JSONObject().put("currentTrack", trackJson()))
         authorized.forEach { it.send(payload) }
@@ -349,14 +358,26 @@ class RemoteControlServer(
     }
 
     fun dispose() {
-        player.removeListener(playerListener)
-        scope.coroutineContext[Job]?.cancel()
+        try {
+            player.removeListener(playerListener)
+        } catch (e: Exception) {
+            Log.w("RemoteControl", "removeListener", e)
+        }
+        try {
+            scope.coroutineContext[Job]?.cancel()
+        } catch (e: Exception) {
+            Log.w("RemoteControl", "scope cancel", e)
+        }
         try {
             registration?.let { nsdManager?.unregisterService(it) }
         } catch (e: Exception) {
             Log.w("RemoteControl", "NSD unregister", e)
         }
-        udpSocket?.close()
+        try {
+            udpSocket?.close()
+        } catch (e: Exception) {
+            Log.w("RemoteControl", "UDP close", e)
+        }
     }
 
     companion object {

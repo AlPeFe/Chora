@@ -414,25 +414,31 @@ class ChoraMediaLibraryService : MediaLibraryService() {
             .setMediaButtonPreferences(listOf(buildLikeButton(isLiked = false)))
             .build()
 
+        // El control remoto es opcional: si falla, la reproducción sigue intacta.
         if (remoteServer == null) {
-            val pairing = PairingStore(this)
-            remoteServer = RemoteControlServer(
-                context = this,
-                port = RemoteControlServer.PORT,
-                player = player,
-                playlistRepository = playlistRepository,
-                albumRepository = albumRepository,
-                pairing = pairing,
-            ).also { server ->
+            try {
+                val pairing = PairingStore(this)
+                val server = RemoteControlServer(
+                    context = this,
+                    port = RemoteControlServer.PORT,
+                    player = player,
+                    playlistRepository = playlistRepository,
+                    albumRepository = albumRepository,
+                    pairing = pairing,
+                )
                 server.onPinAvailable = { pin ->
-                    RemoteNotification.show(this, pin, pairing.deviceCount())
+                    try {
+                        RemoteNotification.show(this, pin, pairing.deviceCount())
+                    } catch (e: Exception) {
+                        Log.w("RemoteControl", "No se pudo mostrar el PIN", e)
+                    }
                 }
-                try {
-                    server.start()
-                    Log.i("RemoteControl", "Servidor de control LAN en :${RemoteControlServer.PORT}")
-                } catch (e: Exception) {
-                    Log.e("RemoteControl", "No se pudo arrancar el servidor", e)
-                }
+                server.start()
+                remoteServer = server
+                Log.i("RemoteControl", "Servidor de control LAN en :${RemoteControlServer.PORT}")
+            } catch (e: Exception) {
+                remoteServer = null
+                Log.e("RemoteControl", "Control remoto no disponible (la app sigue normal)", e)
             }
         }
 
@@ -868,14 +874,18 @@ class ChoraMediaLibraryService : MediaLibraryService() {
 
     override fun onDestroy() {
         saveState()
-        remoteServer?.dispose()
         try {
+            remoteServer?.dispose()
             remoteServer?.stop()
         } catch (e: Exception) {
             Log.w("RemoteControl", "Error parando el servidor", e)
         }
         remoteServer = null
-        RemoteNotification.cancel(this)
+        try {
+            RemoteNotification.cancel(this)
+        } catch (e: Exception) {
+            Log.w("RemoteControl", "Error cerrando la notificación", e)
+        }
         session?.release()
         scrobbleJob?.cancel()
         sleepTimerJob?.cancel()

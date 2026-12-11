@@ -11,6 +11,20 @@ un emparejamiento con PIN.
 
 Protocolo: `PROTOCOL.md` (idéntico al del repo del mando de PC).
 
+## Independencia del mando de PC
+
+El control remoto es **opcional y pasivo**. La app funciona igual sin PC, sin red o si el
+servidor no consigue arrancar:
+
+- Todo el subsistema remoto vive en cuatro ficheros y **solo lo referencia `MusicService`**:
+  ninguna pantalla, repositorio ni el reproductor dependen de él.
+- El arranque está dentro de un `try/catch`: si el puerto está ocupado, NSD falla o no hay
+  red, se registra el error y la reproducción continúa con normalidad.
+- El listener de Media3 que notifica cambios está envuelto: una excepción nunca sube al
+  hilo de ExoPlayer (eso pararía la música).
+- El servidor solo escucha; no intercepta audio, botones ni el ciclo de reproducción.
+- Sin PC conectado no hay tráfico: no hay polling ni gasto de batería.
+
 ## Qué cambia respecto a upstream
 
 | Fichero | Cambio |
