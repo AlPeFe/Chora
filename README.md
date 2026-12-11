@@ -1,73 +1,209 @@
-> **Fork con control remoto LAN.** Este fork añade un servidor WebSocket (:30001),
-> descubrimiento mDNS/UDP y emparejamiento por PIN para manejar la reproducción desde
-> el PC. Detalles en [README-FORK.md](README-FORK.md) · protocolo en
-> [PROTOCOL.md](PROTOCOL.md) · mando de PC: [AlPeFe/chora-remote](https://github.com/AlPeFe/chora-remote).
-> APK firmado en [Releases](https://github.com/AlPeFe/Chora/releases).
+# Chora Remote (Android)
 
-![Logo](https://github.com/CraftWorksMC/Chora/blob/master/Github/Images/ChoraBannerTransparent.png?raw=true)
+![licencia](https://img.shields.io/badge/licencia-Apache--2.0-blue)
+![android](https://img.shields.io/badge/android-8.0%2B-3ddc84)
+![version](https://img.shields.io/badge/version-1.31.10-2ea043)
 
-A simple and light-weight app that streams music from a Subsonic or Navidrome server, or from the phone's storage.
+Fork de **[Chora](https://github.com/CraftWorksMC/Chora)** que añade **control remoto por
+LAN**: la app se anuncia en la red y acepta comandos de un mando de escritorio tras un
+emparejamiento con PIN.
 
-*Please do not use as a learning resource. This was my first Kotlin project, and the code is not well-organized at all. AI was used earlier in development (and it shows, the code is a mess lol)*
+La app sigue siendo un reproductor completo por sí sola. El control remoto es opcional,
+pasivo y aislado: si no hay PC, no hay red o el servidor no arranca, la música suena igual.
 
-<a href='https://play.google.com/store/apps/details?id=com.craftworks.music&pcampaignid=pcampaignidMKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1'><img width=256px alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png'/></a>
+```
+┌────────────────┐   WS :30001 (token)   ┌─────────────────┐
+│  mando de PC   │ ────────────────────> │  Chora (esta)   │
+│  chora-remote  │ <──── notificaciones  │  Media3 + FGS   │
+└────────────────┘                       └─────────────────┘
+        └── descubre por mDNS / UDP / escaneo
+```
 
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
-alt="Get it on F-Droid"
-height="80">](https://f-droid.org/packages/com.craftworks.music/)
-
-## Features
-
-- Subsonic/Navidrome support.
-- Android Auto.
-- Android TV.
-- Material 3 UI.
-- Download songs and albums from server.
-- Internet Radio.
-- Word Synced, Line Synced And Unsynced Lyrics. [From lrclib.net or self-hosted instance and NetEase]
-- Navidrome and Local playlists.
-- Multiple Navidrome libraries.
-- Transcoding.
-
-## Roadmap
-
-- Jellyfin (music)
-- Chromecast
-
-## Screenshots
-
-### Mobile
-<p align="center">
-    <img src="https://github.com/CraftWorksMC/Chora/blob/master/Github/Images/Now-Playing-Screen.png?raw=true" width=200>
-    <img src="https://github.com/CraftWorksMC/Chora/blob/master/Github/Images/Now-Playing-SyncedLyrics.png?raw=true" width=200>
-    <img src="https://github.com/CraftWorksMC/Chora/blob/master/Github/Images/HomeScreen.png?raw=true" width=200>
-    <img src="https://github.com/CraftWorksMC/Chora/blob/master/Github/Images/AlbumScreen.png?raw=true" width=200>
-    <img src="https://github.com/CraftWorksMC/Chora/blob/master/Github/Images/ArtistScreen.png?raw=true" width=200>
-    <img src="https://github.com/CraftWorksMC/Chora/blob/master/Github/Images/RadioScreen.png?raw=true" width=200>
-    <img src="https://github.com/CraftWorksMC/Chora/blob/master/Github/Images/PlaylistScreen.png?raw=true" width=200>
-    <img src="https://github.com/CraftWorksMC/Chora/blob/master/Github/Images/SongScreen.png?raw=true" width=200>
-</p>
-
-### TV
 <p align="left">
-    <img src="https://github.com/CraftWorksMC/Chora/blob/master/fastlane/metadata/android/en-US/images/tvScreenshots/1.png?raw=true" width=400>
-    <img src="https://github.com/CraftWorksMC/Chora/blob/master/fastlane/metadata/android/en-US/images/tvScreenshots/2.png?raw=true" width=400>
-    <img src="https://github.com/CraftWorksMC/Chora/blob/master/fastlane/metadata/android/en-US/images/tvScreenshots/3.png?raw=true" width=400>
-    <img src="https://github.com/CraftWorksMC/Chora/blob/master/fastlane/metadata/android/en-US/images/tvScreenshots/4.png?raw=true" width=400>
+  <img src="https://github.com/CraftWorksMC/Chora/blob/master/Github/Images/Now-Playing-Screen.png?raw=true" width=180>
+  <img src="https://github.com/CraftWorksMC/Chora/blob/master/Github/Images/HomeScreen.png?raw=true" width=180>
+  <img src="https://github.com/CraftWorksMC/Chora/blob/master/Github/Images/PlaylistScreen.png?raw=true" width=180>
 </p>
 
-## Help translate!
+---
 
-Help translate on <a href="https://crowdin.com/project/chora">Crowdin</a>
+## Qué añade este fork
 
-## Support the project
+| Añadido | Detalle |
+|---|---|
+| **Servidor de control** | WebSocket en `:30001`, autenticado por token |
+| **Descubrimiento** | mDNS `_chora-remote._tcp` + broadcast UDP `:30002` |
+| **Emparejamiento** | PIN de 6 dígitos → token permanente (la app guarda solo su SHA-256) |
+| **Desvinculación** | acción "Desvincular PCs" en la notificación de control remoto |
+| **Identidad propia** | `applicationId` = `me.alpefe.chora`, instalable junto a la app oficial |
 
-To help keep this project free and open source to everyone, consider donating. Thank you!  
-<a href="https://www.paypal.com/donate/?hosted_button_id=REWCVJBKECU34">
-  <img width=256px src="https://raw.githubusercontent.com/stefan-niedermann/paypal-donate-button/master/paypal-donate-button.png" alt="Donate with PayPal" />
-</a>
+Todo lo demás es Chora upstream: Subsonic/Navidrome/OpenSubsonic, playlists, Android Auto
+y TV, letras sincronizadas, descargas, radio, transcoding.
 
-Made with :heart: in Italy
+---
 
-> Lyrics icon provided by [Remix Icon](https://remixicon.com/ "Remix Icon")
-> Other icons are provided by [Google Icons](https://fonts.google.com/icons "Google Icons")
+## Instalación
+
+Descarga el APK del [último release](../../releases/latest) e instálalo (sideload).
+
+```bash
+adb install -r Chora-Remote-1.31.10.apk
+```
+
+- Requiere **Android 8.0+**.
+- Es una **app independiente**: no actualiza la Chora de Play Store/F-Droid; conviven.
+- Firmada con clave propia (`CN=Alex, O=AlPeFe`), así que las actualizaciones se instalan
+  encima sin desinstalar.
+
+---
+
+## Uso
+
+### Como reproductor
+
+Igual que Chora: añade un servidor (Navidrome, Subsonic) o usa la biblioteca local.
+
+### Como receptor del mando
+
+1. Abre la app y pon algo a sonar (el servicio es donde vive el servidor de control).
+2. En el PC, arranca [chora-remote](https://github.com/AlPeFe/chora-remote) y pulsa
+   *Buscar dispositivo*.
+3. En el móvil aparece una notificación: **"Control remoto · PIN 123456"**.
+4. Escribe ese PIN en el PC. Una sola vez.
+
+La notificación también trae la acción **"Desvincular PCs"**, que revoca todos los tokens.
+
+### Permisos que necesitas conceder
+
+| Permiso | Para qué |
+|---|---|
+| `POST_NOTIFICATIONS` | ver el PIN (Android 13+). Si lo deniegas, no hay forma de emparejar |
+| `ACCESS_LOCAL_NETWORK` | **obligatorio en Android 17**: sin él la LAN queda bloqueada |
+| `INTERNET` | ya lo usaba la app |
+
+En Android 13 (FiiO M21) el segundo no aplica. En Android 17 se pide al arrancar; si lo
+deniegas, el servidor no será alcanzable aunque la app funcione.
+
+---
+
+## Cómo funciona
+
+| Pieza | Fichero |
+|---|---|
+| Servidor WS + mDNS + UDP + auth | `app/src/main/java/com/craftworks/music/player/RemoteControlServer.kt` |
+| PIN y tokens (SHA-256) | `.../player/PairingStore.kt` |
+| Notificación con PIN y desvincular | `.../player/RemoteNotification.kt` |
+| Receiver del botón desvincular | `.../player/RemoteUnpairReceiver.kt` |
+| Arranque y parada | `.../player/MusicService.kt` (tras crear la sesión Media3) |
+
+El servidor arranca cuando se crea el servicio de reproducción y se para en `onDestroy`.
+
+### Aislamiento (importante)
+
+- Solo `MusicService` referencia las clases remotas; ninguna pantalla ni repositorio.
+- El listener de Media3 está envuelto para que una excepción **nunca** llegue al hilo de
+  ExoPlayer (eso pararía la música).
+- Los accesos al `Player` se hacen siempre en el hilo principal.
+
+### Comportamiento en reposo (medido)
+
+Con música sonando y el móvil en **deep idle (Doze)**: la conexión sigue viva, la posición
+avanza y el servicio permanece en foreground. Igual con el reproductor pausado y en
+*App Standby*. Si el sistema **mata el proceso**, el mando pierde la conexión y se recupera
+solo al reabrir la app (token persistente, sin volver a pedir PIN).
+
+---
+
+## Protocolo
+
+Contrato completo en [PROTOCOL.md](PROTOCOL.md). Resumen:
+
+```json
+// PC → app
+{"type":"auth","data":"{\"token\":\"<64 hex>\"}"}
+{"type":"command","token":"<64 hex>","data":"{\"command\":\"next\",\"data\":\"\"}"}
+
+// app → PC
+{"type":"hello","data":"{\"name\":\"Chora M21\",\"pairing\":true}"}
+{"type":"notification","data":"{\"currentTrack\":{...}}"}
+```
+
+Comandos: `play`, `pause`, `next`, `prev`, `seek`, `skipTo`, `shufflePlaylist`,
+`playSong`, `playAlbum`, `playPlaylist`, `playAll`, `playLibrary`, `getQueue`,
+`getPlaylists`, `getAlbums`, `getSongs`, `state`, `unpair`.
+
+---
+
+## Compilar
+
+Requisitos: JDK 21 y Android SDK 37.
+
+```bash
+export JAVA_HOME=~/opt/jdk-21.0.13.1+2   # o tu JDK 21
+export ANDROID_HOME=~/Android/Sdk
+./gradlew :app:assembleRelease
+# APK: app/build/outputs/apk/release/app-release.apk
+```
+
+Firma: se lee de `keystore.properties` en la raíz (no versionado):
+
+```properties
+storeFile=/ruta/a/chora-release.jks
+storePassword=…
+keyAlias=alpefe
+keyPassword=…
+```
+
+Sin ese fichero, el release no se firma. Para desarrollo: `./gradlew :app:assembleDebug`.
+
+---
+
+## Seguridad
+
+- **Sin emparejar no hay control**: el servidor cierra la conexión (código 1008) y no
+  entrega ni el estado de reproducción.
+- **PIN de un solo uso**, mostrado solo en la notificación del propio dispositivo y
+  regenerado al emparejar o reiniciar el servicio.
+- **Tokens**: 32 bytes; la app almacena solo el `SHA-256`. Un volcado de preferencias no
+  permite reutilizarlos.
+- **Ámbito LAN**. No hay TLS: no expongas el puerto 30001 a Internet.
+- Desvinculación manual desde la notificación.
+
+---
+
+## Problemas conocidos
+
+| Síntoma | Causa | Solución |
+|---|---|---|
+| No aparece la notificación con el PIN | `POST_NOTIFICATIONS` denegado | Ajustes → Apps → Chora Remote → Notificaciones |
+| "PIN incorrecto" con el PIN en pantalla | versión anterior a 1.31.10 (caducaba sin refrescarse) | actualiza el APK |
+| El mando no conecta | el servicio no está arrancado | pon algo a sonar en la app |
+| `Address already in use` en logcat | reinicio rápido del servicio | corregido con `SO_REUSEADDR` (≥1.31.4) |
+| MIUI cierra la app en reposo | ahorro de batería agresivo | *Sin restricciones* para la app |
+| Solo aparecen algunas canciones locales | `is_music` nulo en MediaStore | vuelve a escanear la carpeta |
+
+---
+
+## Estado
+
+Probado en dispositivo real (Xiaomi Mi Note 10 Lite, Android 12 / MIUI 13):
+
+- servidor en `:30001` y mDNS registrado ✔
+- emparejamiento con PIN real ✔
+- reconexión con token tras reiniciar la app ✔
+- `play` / `pause` / `next` / `prev` / `seek` / `skipTo` ✔
+- cola y biblioteca desde el PC ✔
+- app viva con el PC desconectado ✔
+
+Pendiente: **FiiO M21** (Android 13) y playlists reales con Navidrome — la biblioteca local
+de Chora no implementa playlists (`getPlaylistList` es un TODO de upstream).
+
+---
+
+## Licencia y créditos
+
+Apache-2.0, heredada de [CraftWorksMC/Chora](https://github.com/CraftWorksMC/Chora).
+El fork y las modificaciones viven en la rama `remote-control`. El mando de PC es
+[AlPeFe/chora-remote](https://github.com/AlPeFe/chora-remote) (MIT).
+
+> Iconos de [Remix Icon](https://remixicon.com/) y [Google Icons](https://fonts.google.com/icons).
