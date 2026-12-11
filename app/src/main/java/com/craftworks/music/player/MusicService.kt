@@ -109,6 +109,7 @@ class ChoraMediaLibraryService : MediaLibraryService() {
     //region Vars
     lateinit var player: Player
     var session: MediaLibrarySession? = null
+    private var remoteServer: RemoteControlServer? = null
 
     private var scrobbleJob: Job? = null
     private var sleepTimerJob: Job? = null
@@ -412,6 +413,28 @@ class ChoraMediaLibraryService : MediaLibraryService() {
             .setSessionActivity(sessionActivityPendingIntent)
             .setMediaButtonPreferences(listOf(buildLikeButton(isLiked = false)))
             .build()
+
+        if (remoteServer == null) {
+            val pairing = PairingStore(this)
+            remoteServer = RemoteControlServer(
+                context = this,
+                port = RemoteControlServer.PORT,
+                player = player,
+                playlistRepository = playlistRepository,
+                albumRepository = albumRepository,
+                pairing = pairing,
+            ).also { server ->
+                server.onPinAvailable = { pin ->
+                    RemoteNotification.show(this, pin, pairing.deviceCount())
+                }
+                try {
+                    server.start()
+                    Log.i("RemoteControl", "Servidor de control LAN en :${RemoteControlServer.PORT}")
+                } catch (e: Exception) {
+                    Log.e("RemoteControl", "No se pudo arrancar el servidor", e)
+                }
+            }
+        }
 
         scrobbleJob = serviceMainScope.launch {
             while (isActive) {
@@ -845,6 +868,14 @@ class ChoraMediaLibraryService : MediaLibraryService() {
 
     override fun onDestroy() {
         saveState()
+        remoteServer?.dispose()
+        try {
+            remoteServer?.stop()
+        } catch (e: Exception) {
+            Log.w("RemoteControl", "Error parando el servidor", e)
+        }
+        remoteServer = null
+        RemoteNotification.cancel(this)
         session?.release()
         scrobbleJob?.cancel()
         sleepTimerJob?.cancel()

@@ -82,5 +82,14 @@
             </intent-filter>
         </receiver>
 
+        <!-- Desvincular PCs desde la notificación de control remoto -->
+        <receiver
+            android:name=".player.RemoteUnpairReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.craftworks.music.REMOTE_UNPAIR_ALL" />
+            </intent-filter>
+        </receiver>
+
     </application>
 </manifest>

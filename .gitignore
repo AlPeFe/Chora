@@ -13,3 +13,5 @@ local.properties
 /crowdin.yml
 /.idea/
 /.kotlin/
+keystore.properties
+*.log
