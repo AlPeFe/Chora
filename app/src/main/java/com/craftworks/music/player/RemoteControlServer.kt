@@ -26,9 +26,11 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.craftworks.music.data.model.MediaQuery
 import com.craftworks.music.data.model.PlaylistListSort
+import com.craftworks.music.data.model.SongListSort
 import com.craftworks.music.data.model.SortOrder
 import com.craftworks.music.data.repository.AlbumRepository
 import com.craftworks.music.data.repository.PlaylistRepository
+import com.craftworks.music.data.repository.SongRepository
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.Inet4Address
@@ -54,6 +56,7 @@ class RemoteControlServer(
     private val player: Player,
     private val playlistRepository: PlaylistRepository,
     private val albumRepository: AlbumRepository,
+    private val songRepository: SongRepository,
     private val pairing: PairingStore,
 ) : WebSocketServer(InetSocketAddress(port)) {
 
@@ -154,14 +157,14 @@ class RemoteControlServer(
         )
         Log.i("RemoteControl", "PC emparejado: ${data.optString("name")}")
         onPinAvailable?.invoke(pairing.currentPin())
-        broadcastTrack()
+        safeBroadcast()
     }
 
     private fun handleAuth(conn: WebSocket, data: JSONObject) {
         if (pairing.isValid(data.optString("token"))) {
             authorized.add(conn)
             conn.send(JSONObject().put("type", "auth").put("status", "ok").toString())
-            broadcastTrack()
+            safeBroadcast()
         } else {
             conn.send(err("token no válido"))
             conn.close(1008, "unauthorized")
@@ -232,6 +235,18 @@ class RemoteControlServer(
                     )
                 }
                 conn.send(notification(JSONObject().put("playlists", arr)))
+            }
+            "playAll", "playLibrary" -> scope.launch {
+                val songs = songRepository.getSongs(
+                    MediaQuery.SongListQuery(
+                        sortBy = if (name == "playAll") SongListSort.RANDOM else SongListSort.NAME,
+                        sortOrder = SortOrder.ASC,
+                        startIndex = 0,
+                    )
+                )
+                Log.i("RemoteControl", "playAll: ${songs.size} canciones")
+                conn.send(notification(JSONObject().put("libraryCount", songs.size)))
+                playAll(songs, 0, conn)
             }
             "state" -> onMain {
                 conn.send(notification(JSONObject().put("currentTrack", trackJson())))

@@ -424,6 +424,7 @@ class ChoraMediaLibraryService : MediaLibraryService() {
                     player = player,
                     playlistRepository = playlistRepository,
                     albumRepository = albumRepository,
+                    songRepository = songRepository,
                     pairing = pairing,
                 )
                 server.onPinAvailable = { pin ->
