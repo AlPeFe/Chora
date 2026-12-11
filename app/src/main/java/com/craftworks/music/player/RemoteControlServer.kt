@@ -303,6 +303,24 @@ class RemoteControlServer(
                 conn.send(notification(JSONObject().put("libraryCount", songs.size)))
                 playAll(songs, 0, conn)
             }
+            "getQueue" -> onMain {
+                val arr = JSONArray()
+                for (i in 0 until player.mediaItemCount) {
+                    val md = player.getMediaItemAt(i).mediaMetadata
+                    arr.put(
+                        JSONObject()
+                            .put("index", i)
+                            .put("id", player.getMediaItemAt(i).mediaId)
+                            .put("title", md.title?.toString() ?: "")
+                            .put("artist", md.artist?.toString() ?: "")
+                    )
+                }
+                conn.send(
+                    notification(
+                        JSONObject().put("queue", arr).put("index", player.currentMediaItemIndex)
+                    )
+                )
+            }
             "state" -> onMain {
                 conn.send(notification(JSONObject().put("currentTrack", trackJson())))
             }
@@ -334,6 +352,7 @@ class RemoteControlServer(
             .put("album", md?.albumTitle?.toString() ?: "")
             .put("playing", player.isPlaying)
             .put("positionMs", player.currentPosition)
+            .put("durationMs", if (player.duration > 0) player.duration else 0)
             .put("index", player.currentMediaItemIndex)
             .put("items", player.mediaItemCount)
     }
