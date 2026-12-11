@@ -25,6 +25,7 @@ import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.craftworks.music.data.model.MediaQuery
+import com.craftworks.music.data.model.AlbumListSort
 import com.craftworks.music.data.model.PlaylistListSort
 import com.craftworks.music.data.model.SongListSort
 import com.craftworks.music.data.model.SortOrder
@@ -214,9 +215,63 @@ class RemoteControlServer(
                 val id = data.substringBefore('|')
                 if (id.isBlank()) return conn.send(err("id vacío"))
                 scope.launch {
-                    val items = albumRepository.getAlbum(id) ?: emptyList()
+                    // getAlbum devuelve [álbum] + pistas: el primero no es reproducible.
+                    val all = albumRepository.getAlbum(id) ?: emptyList()
+                    val items = if (all.size > 1) all.drop(1) else all
                     playAll(items, data.substringAfter('|', "0").toIntOrNull() ?: 0, conn)
                 }
+            }
+            "getAlbums" -> scope.launch {
+                val albums = albumRepository.getAlbums(
+                    MediaQuery.AlbumListQuery(
+                        sortBy = AlbumListSort.NAME,
+                        sortOrder = SortOrder.ASC,
+                        startIndex = 0,
+                        limit = 500,
+                    )
+                )
+                val arr = JSONArray()
+                albums.forEach { item ->
+                    arr.put(
+                        JSONObject()
+                            .put("id", item.mediaId)
+                            .put("name", item.mediaMetadata.title?.toString() ?: "")
+                            .put("artist", item.mediaMetadata.artist?.toString() ?: "")
+                    )
+                }
+                conn.send(notification(JSONObject().put("albums", arr)))
+            }
+            "getSongs" -> scope.launch {
+                val songs = songRepository.getSongs(
+                    MediaQuery.SongListQuery(
+                        sortBy = SongListSort.NAME,
+                        sortOrder = SortOrder.ASC,
+                        startIndex = 0,
+                        limit = 500,
+                    )
+                )
+                val arr = JSONArray()
+                songs.forEach { item ->
+                    arr.put(
+                        JSONObject()
+                            .put("id", item.mediaId)
+                            .put("title", item.mediaMetadata.title?.toString() ?: "")
+                            .put("artist", item.mediaMetadata.artist?.toString() ?: "")
+                            .put("album", item.mediaMetadata.albumTitle?.toString() ?: "")
+                    )
+                }
+                conn.send(notification(JSONObject().put("songs", arr)))
+            }
+            "playSong" -> scope.launch {
+                val songs = songRepository.getSongs(
+                    MediaQuery.SongListQuery(
+                        sortBy = SongListSort.NAME,
+                        sortOrder = SortOrder.ASC,
+                        startIndex = 0,
+                    )
+                )
+                val index = songs.indexOfFirst { it.mediaId == data }
+                if (index >= 0) playAll(songs, index, conn) else conn.send(err("canción no encontrada"))
             }
             "getPlaylists" -> scope.launch {
                 val lists = playlistRepository.getPlaylists(
