@@ -17,14 +17,16 @@ class PairingStore(context: Context) {
     private val prefs = context.getSharedPreferences("chora_remote_pairing", Context.MODE_PRIVATE)
     private val rng = SecureRandom()
     private var pin: String? = null
-    private var pinExpiresAt = 0L
 
+    /**
+     * El PIN vive mientras el servicio está en marcha y no se haya usado.
+     * No caduca por tiempo: la notificación no se refresca sola, así que un PIN
+     * que caduca a los 5 minutos acaba mostrando un valor inválido.
+     */
     @Synchronized
     fun currentPin(): String {
-        val now = System.currentTimeMillis()
-        if (pin == null || now > pinExpiresAt) {
+        if (pin == null) {
             pin = String.format("%06d", rng.nextInt(1_000_000))
-            pinExpiresAt = now + 5 * 60_000
         }
         return pin!!
     }
@@ -32,7 +34,6 @@ class PairingStore(context: Context) {
     @Synchronized
     fun verifyPin(candidate: String): Boolean {
         val current = pin ?: return false
-        if (System.currentTimeMillis() > pinExpiresAt) return false
         val ok = candidate.trim() == current
         if (ok) invalidatePin()
         return ok
@@ -41,7 +42,6 @@ class PairingStore(context: Context) {
     @Synchronized
     fun invalidatePin() {
         pin = null
-        pinExpiresAt = 0L
     }
 
     @Synchronized
