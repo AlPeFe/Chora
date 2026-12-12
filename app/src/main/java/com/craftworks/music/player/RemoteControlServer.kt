@@ -18,7 +18,6 @@ import android.content.Context
 import android.media.AudioManager
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
-import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -76,7 +75,6 @@ class RemoteControlServer(
     private var nsdManager: NsdManager? = null
     private val nsdRegistrations: MutableList<NsdManager.RegistrationListener> =
         Collections.synchronizedList(mutableListOf())
-    private var multicastLock: WifiManager.MulticastLock? = null
     private var udpSocket: DatagramSocket? = null
 
     private val deviceName: String = "kiku " + (Build.MODEL ?: "DAP")
@@ -101,7 +99,6 @@ class RemoteControlServer(
     override fun onStart() {
         activeInstance = this
         connectionLostTimeout = 0
-        acquireMulticastLock()
         registerNsd()
         startUdpResponder()
         onPinAvailable?.invoke(pairing.currentPin())
@@ -767,6 +764,7 @@ class RemoteControlServer(
 
     /** Encola en el hilo principal y nunca deja escapar la excepción. */
     private fun safeBroadcast() {
+        if (authorized.isEmpty()) return
         main.post {
             try {
                 broadcastTrack()
@@ -777,13 +775,17 @@ class RemoteControlServer(
     }
 
     private fun broadcastTrack() {
+        if (authorized.isEmpty()) return
         val payload = notification(JSONObject().put("currentTrack", trackJson()))
+        val dead = mutableListOf<WebSocket>()
         authorized.forEach { ws ->
             try {
-                if (ws.isOpen) ws.send(payload)
+                if (ws.isOpen) ws.send(payload) else dead.add(ws)
             } catch (_: Exception) {
+                dead.add(ws)
             }
         }
+        if (dead.isNotEmpty()) authorized.removeAll(dead.toSet())
     }
 
     private fun withReqId(obj: JSONObject, reqId: String): JSONObject {
@@ -810,18 +812,6 @@ class RemoteControlServer(
         ).toString()
 
     // ---------- descubrimiento ----------
-
-    private fun acquireMulticastLock() {
-        try {
-            val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            val lock = wm?.createMulticastLock("kiku-mdns")
-            lock?.setReferenceCounted(false)
-            lock?.acquire()
-            multicastLock = lock
-        } catch (e: Exception) {
-            Log.w("RemoteControl", "MulticastLock no disponible", e)
-        }
-    }
 
     private fun registerNsd() {
         registerOne(SERVICE_TYPE)
@@ -940,12 +930,6 @@ class RemoteControlServer(
             }
             nsdRegistrations.clear()
         }
-        try {
-            if (multicastLock?.isHeld == true) multicastLock?.release()
-        } catch (e: Exception) {
-            Log.w("RemoteControl", "MulticastLock release", e)
-        }
-        multicastLock = null
         try {
             udpSocket?.close()
         } catch (e: Exception) {

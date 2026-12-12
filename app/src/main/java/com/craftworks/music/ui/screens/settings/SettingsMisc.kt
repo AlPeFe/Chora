@@ -125,6 +125,24 @@ fun S_MiscScreen(navHostController: NavHostController = rememberNavController())
                         enabled = currentProvider != null
                     )
                 }
+
+                // Remote control LAN
+                Column(
+                    modifier = Modifier.clip(RoundedCornerShape(16.dp)),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    val remoteEnabled by MiscSettingsManager(context).remoteControlEnabledFlow.collectAsState(true)
+                    SettingsSwitch(
+                        selected = remoteEnabled,
+                        settingsName = stringResource(R.string.misc_remote_control),
+                        settingsIcon = ImageVector.vectorResource(R.drawable.rounded_cell_tower_24),
+                        toggleEvent = {
+                            coroutineScope.launch {
+                                MiscSettingsManager(context).setRemoteControlEnabled(!remoteEnabled)
+                            }
+                        }
+                    )
+                }
             }
         }
 

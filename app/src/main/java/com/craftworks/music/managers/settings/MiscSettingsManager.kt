@@ -1,6 +1,7 @@
 package com.craftworks.music.managers.settings
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.craftworks.music.dataStore
@@ -19,6 +20,7 @@ class MiscSettingsManager @Inject constructor(
     companion object {
         private val DOWNLOAD_TEMPLATE_KEY = stringPreferencesKey("download_template")
         private val PLAYLIST_DOWNLOAD_TEMPLATE_KEY = stringPreferencesKey("playlist_download_template")
+        private val REMOTE_CONTROL_ENABLED_KEY = booleanPreferencesKey("remote_control_enabled")
     }
 
     val downloadTemplateFlow: Flow<String> = context.dataStore.data.map { preferences ->
@@ -32,6 +34,7 @@ class MiscSettingsManager @Inject constructor(
             }
         }
     }
+
     val playlistDownloadTemplateFlow: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[PLAYLIST_DOWNLOAD_TEMPLATE_KEY] ?: "{playlist}/{playlist_index}. {title} - {artist}.{ext}"
     }
@@ -40,6 +43,18 @@ class MiscSettingsManager @Inject constructor(
         withContext(NonCancellable) {
             context.dataStore.edit { preferences ->
                 preferences[PLAYLIST_DOWNLOAD_TEMPLATE_KEY] = downloadTemplate
+            }
+        }
+    }
+
+    val remoteControlEnabledFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[REMOTE_CONTROL_ENABLED_KEY] ?: true
+    }
+
+    suspend fun setRemoteControlEnabled(enabled: Boolean) {
+        withContext(NonCancellable) {
+            context.dataStore.edit { preferences ->
+                preferences[REMOTE_CONTROL_ENABLED_KEY] = enabled
             }
         }
     }

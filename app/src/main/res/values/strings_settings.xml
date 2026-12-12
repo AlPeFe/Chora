@@ -82,4 +82,5 @@
             {playlist} - Playlist title\n
             {playlist_index} - Playlist track index
         </string>
+    <string name="misc_remote_control">LAN remote control</string>
 </resources>

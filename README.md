@@ -2,7 +2,7 @@
 
 ![licencia](https://img.shields.io/badge/licencia-Apache--2.0-blue)
 ![android](https://img.shields.io/badge/android-8.0%2B-3ddc84)
-![version](https://img.shields.io/badge/version-2.1.0-2ea043)
+![version](https://img.shields.io/badge/version-2.1.1-2ea043)
 
 Reproductor Android de música autoalojada (Subsonic / Navidrome / OpenSubsonic) con
 **control remoto por LAN**: la app se anuncia en la red y acepta comandos de un mando de
@@ -35,7 +35,7 @@ pasivo y aislado: si no hay PC, no hay red o el servidor no arranca, la música 
 | Añadido | Detalle |
 |---|---|
 | **Servidor de control** | WebSocket en `:30001`, autenticado por token, protocolo v1.1 con `reqId` |
-| **Descubrimiento** | mDNS `_kiku._tcp` (+ `_chora-remote._tcp` legacy) con `MulticastLock` + UDP `:30002` |
+| **Descubrimiento** | mDNS `_kiku._tcp` (+ `_chora-remote._tcp` legacy) + UDP `:30002` (sin `MulticastLock` 24/7 para ahorrar batería) |
 | **Emparejamiento** | PIN de 6 dígitos → token permanente (la app guarda solo su SHA-256) |
 | **Desvinculación** | acción "Desvincular PCs" en la notificación (revoca tokens, cierra sockets `1008` y regenera PIN) |
 | **Playlists, cola y búsqueda** | CRUD de playlists (Navidrome/Subsonic), gestión de cola, búsqueda en servidor, volumen y repetición |
@@ -51,7 +51,7 @@ y TV, letras sincronizadas, descargas, radio, transcoding.
 Descarga el APK del [último release](../../releases/latest) e instálalo (sideload).
 
 ```bash
-adb install -r kiku-2.1.0.apk
+adb install -r kiku-2.1.1.apk
 ```
 
 - Requiere **Android 8.0+**.
@@ -83,7 +83,6 @@ La notificación también trae la acción **"Desvincular PCs"**, que revoca todo
 |---|---|
 | `POST_NOTIFICATIONS` | ver el PIN (Android 13+). Si lo deniegas, no hay forma de emparejar |
 | `ACCESS_LOCAL_NETWORK` | **obligatorio en Android 17**: sin él la LAN queda bloqueada |
-| `CHANGE_WIFI_MULTICAST_STATE` | mantener `MulticastLock` activo para mDNS en reposo |
 | `INTERNET` | ya lo usaba la app |
 
 En Android 13 (FiiO M21) el segundo no aplica. En Android 17 se pide al arrancar; si lo

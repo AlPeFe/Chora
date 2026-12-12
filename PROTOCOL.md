@@ -84,7 +84,7 @@ Sin `auth` o `pair` correctos, el servidor cierra la conexión con código **100
 
 ## Descubrimiento
 
-- **mDNS**: servicio `_kiku._tcp`, puerto `30001` (con `MulticastLock` activo en Android).
+- **mDNS**: servicio `_kiku._tcp`, puerto `30001`.
 - **UDP**: el PC envía `KIKU_DISCOVER` a `255.255.255.255:30002`; el dispositivo responde `{"ip":"...","port":30001,"name":"kiku M21"}`.
 - **Escaneo TCP** (respaldo en Rust): prueba `:30001` en el `/24` local si mDNS y UDP no responden.
 

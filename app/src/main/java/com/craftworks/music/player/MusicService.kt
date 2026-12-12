@@ -64,6 +64,7 @@ import com.craftworks.music.managers.MediaProviderManager
 import com.craftworks.music.managers.TranscodeManager
 import com.craftworks.music.managers.settings.AppearanceSettingsManager
 import com.craftworks.music.managers.settings.LocalDataSettingsManager
+import com.craftworks.music.managers.settings.MiscSettingsManager
 import com.craftworks.music.managers.settings.PlaybackSettingsManager
 import com.craftworks.music.player.FavoriteCommands.ACTION_FAVORITE
 import com.craftworks.music.player.FavoriteCommands.ACTION_UNFAVORITE
@@ -80,6 +81,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
@@ -118,6 +120,8 @@ class ChoraMediaLibraryService : MediaLibraryService() {
 
     @Inject lateinit var appearanceSettingsManager: AppearanceSettingsManager
     @Inject lateinit var playbackSettingsManager: PlaybackSettingsManager
+    @Inject lateinit var miscSettingsManager: MiscSettingsManager
+    private val isPlayingFlow = MutableStateFlow(false)
     @Inject lateinit var transcodeManager: TranscodeManager
 
     @Inject lateinit var albumRepository: AlbumRepository
@@ -318,10 +322,10 @@ class ChoraMediaLibraryService : MediaLibraryService() {
             .setWakeMode(
                 if (MediaProviderManager.currentProvider.value?.featureFlags?.contains(
                         ProviderFeature.OFFLINE_PLAYBACK
-                    ) ?: false)
-                    C.WAKE_MODE_NETWORK
-                else
+                    ) == true)
                     C.WAKE_MODE_LOCAL
+                else
+                    C.WAKE_MODE_NETWORK
             )
             .setHandleAudioBecomingNoisy(true)
             .setAudioAttributes(AudioAttributes.DEFAULT, true)
@@ -343,6 +347,10 @@ class ChoraMediaLibraryService : MediaLibraryService() {
         var playerScrobbled = false
 
         player.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                isPlayingFlow.value = isPlaying
+            }
+
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 // Apply ReplayGain
                 player.volume = clamp(
@@ -414,56 +422,45 @@ class ChoraMediaLibraryService : MediaLibraryService() {
             .setMediaButtonPreferences(listOf(buildLikeButton(isLiked = false)))
             .build()
 
-        // El control remoto es opcional: si falla, la reproducción sigue intacta.
-        if (remoteServer == null) {
-            try {
-                val pairing = PairingStore(this)
-                val server = RemoteControlServer(
-                    context = this,
-                    port = RemoteControlServer.PORT,
-                    player = player,
-                    playlistRepository = playlistRepository,
-                    albumRepository = albumRepository,
-                    songRepository = songRepository,
-                    pairing = pairing,
-                )
-                server.onPinAvailable = { pin ->
-                    try {
-                        RemoteNotification.show(this, pin, pairing.deviceCount())
-                    } catch (e: Exception) {
-                        Log.w("RemoteControl", "No se pudo mostrar el PIN", e)
-                    }
+        // El control remoto es opcional y se controla desde Ajustes → Misc (activado por defecto).
+        serviceMainScope.launch {
+            miscSettingsManager.remoteControlEnabledFlow
+                .distinctUntilChanged()
+                .collect { enabled ->
+                    if (enabled) startRemoteServer() else stopRemoteServer()
                 }
-                server.start()
-                remoteServer = server
-                Log.i("RemoteControl", "Servidor de control LAN en :${RemoteControlServer.PORT}")
-            } catch (e: Exception) {
-                remoteServer = null
-                Log.e("RemoteControl", "Control remoto no disponible (la app sigue normal)", e)
-            }
+        }
+
+        var scrobblePercentage = 50
+        serviceMainScope.launch {
+            playbackSettingsManager.scrobblePercentFlow
+                .distinctUntilChanged()
+                .collect { scrobblePercentage = it * 10 }
         }
 
         scrobbleJob = serviceMainScope.launch {
-            while (isActive) {
-                val duration = player.duration
-                val mediaItem = player.currentMediaItem
+            isPlayingFlow.collectLatest { playing ->
+                if (!playing) return@collectLatest
+                while (isActive) {
+                    val duration = player.duration
+                    val mediaItem = player.currentMediaItem
 
-                if (duration > 0 && !playerScrobbled) {
-                    val currentPosition = player.currentPosition
-                    val progress = (currentPosition * 100 / duration).toInt()
-                    val scrobblePercentage = playbackSettingsManager.scrobblePercentFlow.first() * 10
+                    if (duration > 0 && !playerScrobbled) {
+                        val currentPosition = player.currentPosition
+                        val progress = (currentPosition * 100 / duration).toInt()
 
-                    if (progress >= scrobblePercentage) {
-                        playerScrobbled = true
-                        if (mediaItem?.mediaMetadata?.mediaType != MediaMetadata.MEDIA_TYPE_RADIO_STATION) {
-                            serviceIOScope.launch {
-                                songRepository.scrobbleSong(mediaItem?.mediaMetadata?.id ?: "", currentPosition.toInt(), 1f,
-                                    ScrobbleEvent.START , true)
+                        if (progress >= scrobblePercentage) {
+                            playerScrobbled = true
+                            if (mediaItem?.mediaMetadata?.mediaType != MediaMetadata.MEDIA_TYPE_RADIO_STATION) {
+                                serviceIOScope.launch {
+                                    songRepository.scrobbleSong(mediaItem?.mediaMetadata?.id ?: "", currentPosition.toInt(), 1f,
+                                        ScrobbleEvent.START , true)
+                                }
                             }
                         }
                     }
+                    delay(1000)
                 }
-                delay(1000)
             }
         }
 
@@ -873,8 +870,36 @@ class ChoraMediaLibraryService : MediaLibraryService() {
             .build()
     }
 
-    override fun onDestroy() {
-        saveState()
+    private fun startRemoteServer() {
+        if (remoteServer != null) return
+        try {
+            val pairing = PairingStore(this)
+            val server = RemoteControlServer(
+                context = this,
+                port = RemoteControlServer.PORT,
+                player = player,
+                playlistRepository = playlistRepository,
+                albumRepository = albumRepository,
+                songRepository = songRepository,
+                pairing = pairing,
+            )
+            server.onPinAvailable = { pin ->
+                try {
+                    RemoteNotification.show(this, pin, pairing.deviceCount())
+                } catch (e: Exception) {
+                    Log.w("RemoteControl", "No se pudo mostrar el PIN", e)
+                }
+            }
+            server.start()
+            remoteServer = server
+            Log.i("RemoteControl", "Servidor de control LAN en :${RemoteControlServer.PORT}")
+        } catch (e: Exception) {
+            remoteServer = null
+            Log.e("RemoteControl", "Control remoto no disponible (la app sigue normal)", e)
+        }
+    }
+
+    private fun stopRemoteServer() {
         try {
             remoteServer?.dispose()
             remoteServer?.stop()
@@ -887,6 +912,11 @@ class ChoraMediaLibraryService : MediaLibraryService() {
         } catch (e: Exception) {
             Log.w("RemoteControl", "Error cerrando la notificación", e)
         }
+    }
+
+    override fun onDestroy() {
+        saveState()
+        stopRemoteServer()
         session?.release()
         scrobbleJob?.cancel()
         sleepTimerJob?.cancel()
