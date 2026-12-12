@@ -10,9 +10,14 @@ import android.util.Log
 class RemoteUnpairReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_UNPAIR_ALL) return
-        PairingStore(context).revokeAll()
-        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-            .cancel(RemoteNotification.ID)
+        val active = RemoteControlServer.activeInstance
+        if (active != null) {
+            active.revokeAllSessions()
+        } else {
+            PairingStore(context).revokeAll()
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                .cancel(RemoteNotification.ID)
+        }
         Log.i("RemoteControl", "Todos los PCs desvinculados manualmente")
     }
 

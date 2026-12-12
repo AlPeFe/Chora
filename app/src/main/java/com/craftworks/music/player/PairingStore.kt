@@ -8,7 +8,7 @@ import org.json.JSONObject
 /**
  * Emparejamiento de PCs con la app.
  *
- * - PIN de 6 dígitos, válido 5 minutos, regenerable.
+ * - PIN de 6 dígitos (se regenera tras cada emparejamiento o reinicio del servicio).
  * - Al emparejar se emite un token de 32 bytes; la app guarda solo su SHA-256.
  * - La desvinculación borra el hash: el PC deja de poder mandar comandos.
  */
