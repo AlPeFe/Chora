@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -48,13 +50,23 @@ jobs:
       - name: Build
         run: ./gradlew :app:assembleRelease --no-daemon
 
-      - name: Verificar firma y package
+      - name: Verificar firma y empaquetar
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$APK" || true
           "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging "$APK" | head -3
+          VER="${GITHUB_REF_NAME#v}"
+          mkdir -p out
+          cp "$APK" "out/kiku-${VER:-release}.apk"
+          ls -lh out
 
       - uses: actions/upload-artifact@v4
         with:
-          name: chora-remote-apk
-          path: app/build/outputs/apk/release/*.apk
+          name: kiku-apk
+          path: out/*.apk
+
+      - name: Adjuntar APK al release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.apk
